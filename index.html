@@ -1,440 +1,755 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>THREE.JS — Robot</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  :root {
-    --bg: #f5f0e8;
-    --panel: #ede8df;
-    --border: #d8d0c4;
-    --accent: #a0845c;
-    --accent2: #7a9e87;
-    --text: #3a3530;
-    --muted: #9a9080;
-  }
-  body { background: var(--bg); color: var(--text); font-family: 'Space Mono', monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@800&family=Poppins:wght@700&display=swap');
-  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--panel); z-index: 10; flex-shrink: 0; }
-  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; }
-  .logo span { color: var(--accent); }
-  .main { display: flex; flex: 1; overflow: hidden; }
-  #canvas-wrap { flex: 1; position: relative; overflow: hidden; }
-  #harvbot-label { position: absolute; top: 18px; left: 22px; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 22px; color: #1a1a1a; z-index: 10; pointer-events: none; letter-spacing: -0.5px; }
-  canvas { display: block; width: 100% !important; height: 100% !important; }
-  .overlay-info { position: absolute; bottom: 20px; left: 24px; font-size: 10px; color: var(--muted); letter-spacing: 1px; line-height: 1.8; pointer-events: none; font-family: 'Space Mono', monospace; }
-  .sidebar { width: 260px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
-  .sidebar-section { border-bottom: 1px solid var(--border); padding: 16px; }
-  .sidebar-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
-  .anim-btn { display: block; width: 100%; padding: 9px 14px; margin-bottom: 6px; background: transparent; border: 1px solid var(--border); color: var(--text); font-family: 'Space Mono', monospace; font-size: 11px; cursor: pointer; text-align: left; transition: all 0.15s; border-radius: 3px; }
-  .anim-btn:hover { border-color: var(--accent2); color: var(--accent2); }
-  .anim-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(127,255,110,0.06); }
-  .morph-row { margin-bottom: 12px; }
-  .morph-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 5px; }
-  .morph-label span:last-child { color: var(--text); }
-  input[type=range] { -webkit-appearance: none; width: 100%; height: 2px; background: var(--border); outline: none; border-radius: 2px; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; }
-  .toggle-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 11px; color: var(--muted); margin-bottom: 10px; }
-  .toggle-pill { width: 34px; height: 18px; border-radius: 9px; background: var(--border); position: relative; transition: background 0.2s; flex-shrink: 0; }
-  .toggle-pill::after { content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); top: 3px; left: 3px; transition: all 0.2s; }
-  .toggle-pill.on { background: rgba(127,255,110,0.2); }
-  .toggle-pill.on::after { background: var(--accent); left: 19px; }
-  #fps { position: absolute; top: 12px; right: 14px; font-size: 10px; font-family: 'Space Mono', monospace; color: var(--accent); opacity: 0.6; pointer-events: none; }
-</style>
-</head>
-<body>
-
-<div class="main">
-  <div id="canvas-wrap">
-    <canvas id="c"></canvas>
-    <div id="harvbot-label">meet harvbot</div>
-    <div id="fps">-- FPS</div>
-    <div class="overlay-info">DRAG — ORBIT &nbsp;|&nbsp; SCROLL — ZOOM</div>
-  </div>
-  <div class="sidebar">
-    <div class="sidebar-section">
-      <div class="sidebar-label">Animations</div>
-      <button class="anim-btn active" onclick="setAnim('idle')">Idle</button>
-      <button class="anim-btn" onclick="setAnim('walk')">Walk</button>
-      <button class="anim-btn" onclick="setAnim('dance')">Dance</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>harv's robot</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --bg: #f5f0e8;
+        --panel: #ede8df;
+        --border: #d8d0c4;
+        --accent: #a0845c;
+        --accent2: #7a9e87;
+        --text: #3a3530;
+        --muted: #9a9080;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Space Mono", monospace;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      @import url("https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@800&family=Poppins:wght@700&display=swap");
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--panel);
+        z-index: 10;
+        flex-shrink: 0;
+      }
+      .logo {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 18px;
+      }
+      .logo span {
+        color: var(--accent);
+      }
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+      #canvas-wrap {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+      #harvbot-label {
+        position: absolute;
+        top: 18px;
+        left: 22px;
+        font-family: "Poppins", sans-serif;
+        font-weight: 700;
+        font-size: 22px;
+        color: #1a1a1a;
+        z-index: 10;
+        pointer-events: none;
+        letter-spacing: -0.5px;
+      }
+      canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+      }
+      .overlay-info {
+        position: absolute;
+        bottom: 20px;
+        left: 24px;
+        font-size: 10px;
+        color: var(--muted);
+        letter-spacing: 1px;
+        line-height: 1.8;
+        pointer-events: none;
+        font-family: "Space Mono", monospace;
+      }
+      .sidebar {
+        width: 260px;
+        background: var(--panel);
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        flex-shrink: 0;
+      }
+      .sidebar-section {
+        border-bottom: 1px solid var(--border);
+        padding: 16px;
+      }
+      .sidebar-label {
+        font-size: 9px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 14px;
+      }
+      .anim-btn {
+        display: block;
+        width: 100%;
+        padding: 9px 14px;
+        margin-bottom: 6px;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: "Space Mono", monospace;
+        font-size: 11px;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s;
+        border-radius: 3px;
+      }
+      .anim-btn:hover {
+        border-color: var(--accent2);
+        color: var(--accent2);
+      }
+      .anim-btn.active {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(127, 255, 110, 0.06);
+      }
+      .morph-row {
+        margin-bottom: 12px;
+      }
+      .morph-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .morph-label span:last-child {
+        color: var(--text);
+      }
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 2px;
+        background: var(--border);
+        outline: none;
+        border-radius: 2px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--accent);
+        cursor: pointer;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .toggle-pill {
+        width: 34px;
+        height: 18px;
+        border-radius: 9px;
+        background: var(--border);
+        position: relative;
+        transition: background 0.2s;
+        flex-shrink: 0;
+      }
+      .toggle-pill::after {
+        content: "";
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--muted);
+        top: 3px;
+        left: 3px;
+        transition: all 0.2s;
+      }
+      .toggle-pill.on {
+        background: rgba(127, 255, 110, 0.2);
+      }
+      .toggle-pill.on::after {
+        background: var(--accent);
+        left: 19px;
+      }
+      #fps {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        font-size: 10px;
+        font-family: "Space Mono", monospace;
+        color: var(--accent);
+        opacity: 0.6;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="main">
+      <div id="canvas-wrap">
+        <canvas id="c"></canvas>
+        <div id="harvbot-label">meet harvbot</div>
+        <div id="fps">-- FPS</div>
+        <div class="overlay-info">DRAG — ORBIT &nbsp;|&nbsp; SCROLL — ZOOM</div>
+      </div>
+      <div class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-label">Animations</div>
+          <button class="anim-btn active" onclick="setAnim('idle')">
+            Idle
+          </button>
+          <button class="anim-btn" onclick="setAnim('walk')">Walk</button>
+          <button class="anim-btn" onclick="setAnim('dance')">Dance</button>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-label">Morph Controls</div>
+          <div class="morph-row">
+            <div class="morph-label">
+              <span>Head Tilt</span><span id="v-tilt">0.00</span>
+            </div>
+            <input
+              type="range"
+              min="-1"
+              max="1"
+              step="0.01"
+              value="0"
+              oninput="
+                morphs.headTilt = +this.value;
+                document.getElementById('v-tilt').textContent = (+this
+                  .value).toFixed(2);
+              "
+            />
+          </div>
+          <div class="morph-row">
+            <div class="morph-label">
+              <span>Eye Size</span><span id="v-eye">0.50</span>
+            </div>
+            <input
+              type="range"
+              min="0.2"
+              max="1.5"
+              step="0.01"
+              value="0.5"
+              oninput="
+                morphs.eyeScale = +this.value;
+                document.getElementById('v-eye').textContent = (+this
+                  .value).toFixed(2);
+              "
+            />
+          </div>
+          <div class="morph-row">
+            <div class="morph-label">
+              <span>Arm Spread</span><span id="v-arm">0.00</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              oninput="
+                morphs.armSpread = +this.value;
+                document.getElementById('v-arm').textContent = (+this
+                  .value).toFixed(2);
+              "
+            />
+          </div>
+          <div class="morph-row">
+            <div class="morph-label">
+              <span>Body Squash</span><span id="v-sqsh">0.00</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              oninput="
+                morphs.bodySquash = +this.value;
+                document.getElementById('v-sqsh').textContent = (+this
+                  .value).toFixed(2);
+              "
+            />
+          </div>
+          <div class="morph-row">
+            <div class="morph-label">
+              <span>Antenna Droop</span><span id="v-ant">0.00</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0"
+              oninput="
+                morphs.antennaDroop = +this.value;
+                document.getElementById('v-ant').textContent = (+this
+                  .value).toFixed(2);
+              "
+            />
+          </div>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-label">Speed</div>
+          <input
+            type="range"
+            min="0.1"
+            max="3"
+            step="0.01"
+            value="1"
+            oninput="animSpeed = +this.value"
+          />
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-label">Options</div>
+          <label class="toggle-row" onclick="toggleWire()">
+            <div class="toggle-pill" id="wire-pill"></div>
+            Wireframe
+          </label>
+          <label class="toggle-row" onclick="toggleShadow()">
+            <div class="toggle-pill on" id="shad-pill"></div>
+            Shadows
+          </label>
+        </div>
+      </div>
     </div>
-    <div class="sidebar-section">
-      <div class="sidebar-label">Morph Controls</div>
-      <div class="morph-row">
-        <div class="morph-label"><span>Head Tilt</span><span id="v-tilt">0.00</span></div>
-        <input type="range" min="-1" max="1" step="0.01" value="0" oninput="morphs.headTilt=+this.value;document.getElementById('v-tilt').textContent=(+this.value).toFixed(2)">
-      </div>
-      <div class="morph-row">
-        <div class="morph-label"><span>Eye Size</span><span id="v-eye">0.50</span></div>
-        <input type="range" min="0.2" max="1.5" step="0.01" value="0.5" oninput="morphs.eyeScale=+this.value;document.getElementById('v-eye').textContent=(+this.value).toFixed(2)">
-      </div>
-      <div class="morph-row">
-        <div class="morph-label"><span>Arm Spread</span><span id="v-arm">0.00</span></div>
-        <input type="range" min="0" max="1" step="0.01" value="0" oninput="morphs.armSpread=+this.value;document.getElementById('v-arm').textContent=(+this.value).toFixed(2)">
-      </div>
-      <div class="morph-row">
-        <div class="morph-label"><span>Body Squash</span><span id="v-sqsh">0.00</span></div>
-        <input type="range" min="0" max="1" step="0.01" value="0" oninput="morphs.bodySquash=+this.value;document.getElementById('v-sqsh').textContent=(+this.value).toFixed(2)">
-      </div>
-      <div class="morph-row">
-        <div class="morph-label"><span>Antenna Droop</span><span id="v-ant">0.00</span></div>
-        <input type="range" min="0" max="1" step="0.01" value="0" oninput="morphs.antennaDroop=+this.value;document.getElementById('v-ant').textContent=(+this.value).toFixed(2)">
-      </div>
-    </div>
-    <div class="sidebar-section">
-      <div class="sidebar-label">Speed</div>
-      <input type="range" min="0.1" max="3" step="0.01" value="1" oninput="animSpeed=+this.value">
-    </div>
-    <div class="sidebar-section">
-      <div class="sidebar-label">Options</div>
-      <label class="toggle-row" onclick="toggleWire()">
-        <div class="toggle-pill" id="wire-pill"></div> Wireframe
-      </label>
-      <label class="toggle-row" onclick="toggleShadow()">
-        <div class="toggle-pill on" id="shad-pill"></div> Shadows
-      </label>
-    </div>
-  </div>
-</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script>
-// ── Renderer ──────────────────────────────────────────────────────────────────
-const canvas = document.getElementById('c');
-const wrap = document.getElementById('canvas-wrap');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script>
+      // ── Renderer ──────────────────────────────────────────────────────────────────
+      const canvas = document.getElementById("c");
+      const wrap = document.getElementById("canvas-wrap");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf5f0e8);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf5f0e8);
 
-const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
-camera.position.set(0, 2.5, 6);
+      const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+      camera.position.set(0, 2.5, 6);
 
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.2, 0);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minDistance = 2;
-controls.maxDistance = 14;
-controls.update();
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 1.2, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 2;
+      controls.maxDistance = 14;
+      controls.update();
 
-// ── Lights ────────────────────────────────────────────────────────────────────
-const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.6);
-scene.add(hemi);
+      // ── Lights ────────────────────────────────────────────────────────────────────
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.6);
+      scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffffff, 1.0);
-sun.position.set(4, 6, 5);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.near = 0.1; sun.shadow.camera.far = 30;
-[-5,5].forEach(v => { sun.shadow.camera.top = sun.shadow.camera.right = 5; sun.shadow.camera.bottom = sun.shadow.camera.left = -5; });
-scene.add(sun);
+      const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+      sun.position.set(4, 6, 5);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 0.1;
+      sun.shadow.camera.far = 30;
+      [-5, 5].forEach((v) => {
+        sun.shadow.camera.top = sun.shadow.camera.right = 5;
+        sun.shadow.camera.bottom = sun.shadow.camera.left = -5;
+      });
+      scene.add(sun);
 
-const fill = new THREE.DirectionalLight(0xffffff, 0.8);
-fill.position.set(-2, 2, 6);
-scene.add(fill);
+      const fill = new THREE.DirectionalLight(0xffffff, 0.8);
+      fill.position.set(-2, 2, 6);
+      scene.add(fill);
 
-const fillSide = new THREE.DirectionalLight(0xffeedd, 0.4);
-fillSide.position.set(-4, 3, -3);
-scene.add(fillSide);
-fill.position.set(-4, 3, -3);
-scene.add(fill);
+      const fillSide = new THREE.DirectionalLight(0xffeedd, 0.4);
+      fillSide.position.set(-4, 3, -3);
+      scene.add(fillSide);
+      fill.position.set(-4, 3, -3);
+      scene.add(fill);
 
-// ── Ground ────────────────────────────────────────────────────────────────────
+      // ── Ground ────────────────────────────────────────────────────────────────────
 
+      // ── Materials ─────────────────────────────────────────────────────────────────
+      const matOrange = new THREE.MeshStandardMaterial({
+        color: 0xf5a623,
+        roughness: 0.4,
+        metalness: 0.3,
+      });
+      const matGray = new THREE.MeshStandardMaterial({
+        color: 0x888899,
+        roughness: 0.5,
+        metalness: 0.6,
+      });
+      const matDark = new THREE.MeshStandardMaterial({
+        color: 0x222233,
+        roughness: 0.6,
+        metalness: 0.4,
+      });
+      const matBlack = new THREE.MeshStandardMaterial({
+        color: 0x111122,
+        roughness: 0.8,
+      });
+      const matGold = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        roughness: 0.3,
+        metalness: 0.9,
+      });
+      const matGlow = new THREE.MeshStandardMaterial({
+        color: 0x00ffff,
+        emissive: 0x00ffff,
+        emissiveIntensity: 0.8,
+        roughness: 0.2,
+      });
 
-// ── Materials ─────────────────────────────────────────────────────────────────
-const matOrange = new THREE.MeshStandardMaterial({ color: 0xf5a623, roughness: 0.4, metalness: 0.3 });
-const matGray   = new THREE.MeshStandardMaterial({ color: 0x888899, roughness: 0.5, metalness: 0.6 });
-const matDark   = new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.6, metalness: 0.4 });
-const matBlack  = new THREE.MeshStandardMaterial({ color: 0x111122, roughness: 0.8 });
-const matGold   = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.3, metalness: 0.9 });
-const matGlow   = new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 0.8, roughness: 0.2 });
+      function box(w, h, d, mat, rx, ry, rz) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        return m;
+      }
+      function cyl(rt, rb, h, seg, mat) {
+        const m = new THREE.Mesh(
+          new THREE.CylinderGeometry(rt, rb, h, seg),
+          mat,
+        );
+        m.castShadow = true;
+        m.receiveShadow = true;
+        return m;
+      }
+      function sph(r, seg, mat) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), mat);
+        m.castShadow = true;
+        return m;
+      }
+      function ico(r, d, mat) {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), mat);
+        m.castShadow = true;
+        return m;
+      }
 
-function box(w,h,d,mat,rx,ry,rz){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.castShadow=true; m.receiveShadow=true; if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz; return m; }
-function cyl(rt,rb,h,seg,mat){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat); m.castShadow=true; m.receiveShadow=true; return m; }
-function sph(r,seg,mat){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,seg,seg),mat); m.castShadow=true; return m; }
-function ico(r,d,mat){ const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,d),mat); m.castShadow=true; return m; }
+      // ── Build Robot ───────────────────────────────────────────────────────────────
+      const robot = new THREE.Group();
+      scene.add(robot);
 
-// ── Build Robot ───────────────────────────────────────────────────────────────
-const robot = new THREE.Group();
-scene.add(robot);
+      // --- Body ---
+      const bodyGroup = new THREE.Group();
+      robot.add(bodyGroup);
+      const body = cyl(0.55, 0.65, 1.1, 8, matOrange);
+      body.position.y = 1.0;
+      bodyGroup.add(body);
 
-// --- Body ---
-const bodyGroup = new THREE.Group();
-robot.add(bodyGroup);
-const body = cyl(0.55, 0.65, 1.1, 8, matOrange);
-body.position.y = 1.0;
-bodyGroup.add(body);
+      // Belt ring
+      const belt = cyl(0.67, 0.67, 0.12, 8, matGray);
+      belt.position.y = 0.9;
+      bodyGroup.add(belt);
+      // Belt bolts
+      for (let i = 0; i < 8; i++) {
+        const b = sph(0.045, 6, matGold);
+        const a = (i / 8) * Math.PI * 2;
+        b.position.set(Math.cos(a) * 0.68, 0.9, Math.sin(a) * 0.68);
+        bodyGroup.add(b);
+      }
 
-// Belt ring
-const belt = cyl(0.67, 0.67, 0.12, 8, matGray);
-belt.position.y = 0.9;
-bodyGroup.add(belt);
-// Belt bolts
-for(let i=0;i<8;i++){
-  const b=sph(0.045,6,matGold);
-  const a=i/8*Math.PI*2;
-  b.position.set(Math.cos(a)*0.68, 0.9, Math.sin(a)*0.68);
-  bodyGroup.add(b);
-}
+      // Chest detail
+      const chest = box(0.5, 0.3, 0.1, matGray);
+      chest.position.set(0, 1.15, 0.62);
+      bodyGroup.add(chest);
+      const chestLight = box(0.12, 0.08, 0.05, matGlow);
+      chestLight.position.set(0, 1.15, 0.67);
+      bodyGroup.add(chestLight);
 
-// Chest detail
-const chest = box(0.5,0.3,0.1,matGray);
-chest.position.set(0,1.15,0.62);
-bodyGroup.add(chest);
-const chestLight = box(0.12,0.08,0.05,matGlow);
-chestLight.position.set(0,1.15,0.67);
-bodyGroup.add(chestLight);
+      // --- Head ---
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 2.1;
+      robot.add(headGroup);
 
-// --- Head ---
-const headGroup = new THREE.Group();
-headGroup.position.y = 2.1;
-robot.add(headGroup);
+      // Neck
+      const neck = cyl(0.18, 0.22, 0.35, 8, matGray);
+      neck.position.y = -0.2;
+      headGroup.add(neck);
 
-// Neck
-const neck = cyl(0.18,0.22,0.35,8,matGray);
-neck.position.y = -0.2;
-headGroup.add(neck);
+      // Head box
+      const head = box(1.0, 0.7, 0.75, matOrange);
+      headGroup.add(head);
 
-// Head box
-const head = box(1.0,0.7,0.75,matOrange);
-headGroup.add(head);
+      // Head bands
+      [-0.2, 0.2].forEach((y) => {
+        const band = box(1.05, 0.08, 0.78, matGray);
+        band.position.y = y;
+        headGroup.add(band);
+        for (let i = 0; i < 6; i++) {
+          const bolt = sph(0.03, 6, matGold);
+          bolt.position.set(-0.45 + i * 0.18, y, 0.4);
+          headGroup.add(bolt);
+        }
+      });
 
-// Head bands
-[-0.2,0.2].forEach(y=>{
-  const band=box(1.05,0.08,0.78,matGray);
-  band.position.y=y;
-  headGroup.add(band);
-  for(let i=0;i<6;i++){
-    const bolt=sph(0.03,6,matGold);
-    bolt.position.set(-0.45+i*0.18,y,0.4);
-    headGroup.add(bolt);
-  }
-});
+      // Eyes
+      const eyeL = ico(0.18, 1, matDark);
+      eyeL.position.set(-0.22, 0.0, 0.38);
+      headGroup.add(eyeL);
+      const eyeR = ico(0.18, 1, matDark);
+      eyeR.position.set(0.22, 0.0, 0.38);
+      headGroup.add(eyeR);
 
-// Eyes
-const eyeL = ico(0.18, 1, matDark);
-eyeL.position.set(-0.22, 0.0, 0.38);
-headGroup.add(eyeL);
-const eyeR = ico(0.18, 1, matDark);
-eyeR.position.set(0.22, 0.0, 0.38);
-headGroup.add(eyeR);
+      // Eye glow rings
+      [eyeL, eyeR].forEach((e) => {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.19, 0.02, 8, 16),
+          matGold,
+        );
+        ring.position.copy(e.position);
+        ring.rotation.y = Math.PI / 2;
+        headGroup.add(ring);
+      });
 
-// Eye glow rings
-[eyeL, eyeR].forEach(e=>{
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.19,0.02,8,16), matGold);
-  ring.position.copy(e.position);
-  ring.rotation.y=Math.PI/2;
-  headGroup.add(ring);
-});
+      // Antenna
+      const antennaBase = new THREE.Group();
+      antennaBase.position.set(0.3, 0.35, 0);
+      headGroup.add(antennaBase);
+      const antStick = cyl(0.03, 0.03, 0.4, 6, matGray);
+      antStick.position.y = 0.2;
+      antennaBase.add(antStick);
+      const antBall = sph(0.07, 8, matGlow);
+      antBall.position.y = 0.42;
+      antennaBase.add(antBall);
 
-// Antenna
-const antennaBase = new THREE.Group();
-antennaBase.position.set(0.3, 0.35, 0);
-headGroup.add(antennaBase);
-const antStick = cyl(0.03,0.03,0.4,6,matGray);
-antStick.position.y=0.2;
-antennaBase.add(antStick);
-const antBall = sph(0.07,8,matGlow);
-antBall.position.y=0.42;
-antennaBase.add(antBall);
+      // Visor strip
+      const visor = box(1.02, 0.1, 0.1, matDark);
+      visor.position.set(0, 0.22, 0.33);
+      headGroup.add(visor);
 
-// Visor strip
-const visor = box(1.02,0.1,0.1,matDark);
-visor.position.set(0,0.22,0.33);
-headGroup.add(visor);
+      // --- Arms ---
+      const armL = new THREE.Group();
+      armL.position.set(-0.75, 1.55, 0);
+      robot.add(armL);
 
-// --- Arms ---
-const armL = new THREE.Group();
-armL.position.set(-0.75, 1.55, 0);
-robot.add(armL);
+      const shoulderL = sph(0.2, 8, matGray);
+      armL.add(shoulderL);
 
-const shoulderL = sph(0.2,8,matGray);
-armL.add(shoulderL);
+      const upperArmL = cyl(0.14, 0.12, 0.55, 8, matOrange);
+      upperArmL.position.y = -0.35;
+      armL.add(upperArmL);
 
-const upperArmL = cyl(0.14,0.12,0.55,8,matOrange);
-upperArmL.position.y=-0.35;
-armL.add(upperArmL);
+      const elbowL = sph(0.14, 8, matGray);
+      elbowL.position.y = -0.65;
+      armL.add(elbowL);
 
-const elbowL = sph(0.14,8,matGray);
-elbowL.position.y=-0.65;
-armL.add(elbowL);
+      const lowerArmL = cyl(0.11, 0.09, 0.45, 8, matOrange);
+      lowerArmL.position.y = -0.9;
+      armL.add(lowerArmL);
 
-const lowerArmL = cyl(0.11,0.09,0.45,8,matOrange);
-lowerArmL.position.y=-0.9;
-armL.add(lowerArmL);
+      // Hand L
+      const handLG = new THREE.Group();
+      handLG.position.y = -1.18;
+      armL.add(handLG);
+      const handL = box(0.22, 0.18, 0.18, matGray);
+      handLG.add(handL);
+      [-0.07, 0, 0.07].forEach((x, i) => {
+        const f = box(0.06, 0.15, 0.06, matDark);
+        f.position.set(x, -0.16, 0);
+        handLG.add(f);
+      });
 
-// Hand L
-const handLG = new THREE.Group();
-handLG.position.y=-1.18;
-armL.add(handLG);
-const handL = box(0.22,0.18,0.18,matGray);
-handLG.add(handL);
-[-0.07,0,0.07].forEach((x,i)=>{
-  const f=box(0.06,0.15,0.06,matDark);
-  f.position.set(x,-0.16,0);
-  handLG.add(f);
-});
+      // Mirror arm right
+      const armR = armL.clone();
+      armR.position.set(0.75, 1.55, 0);
+      armR.scale.x = -1;
+      robot.add(armR);
 
-// Mirror arm right
-const armR = armL.clone();
-armR.position.set(0.75, 1.55, 0);
-armR.scale.x = -1;
-robot.add(armR);
+      // --- Legs ---
+      function makeLeg(side) {
+        const lg = new THREE.Group();
+        lg.position.set(side * 0.35, 0.85, 0);
 
-// --- Legs ---
-function makeLeg(side){
-  const lg = new THREE.Group();
-  lg.position.set(side*0.35, 0.85, 0);
+        const hip = sph(0.18, 8, matGray);
+        lg.add(hip);
 
-  const hip = sph(0.18,8,matGray);
-  lg.add(hip);
+        const thigh = cyl(0.16, 0.14, 0.5, 8, matOrange);
+        thigh.position.y = -0.3;
+        lg.add(thigh);
 
-  const thigh = cyl(0.16,0.14,0.5,8,matOrange);
-  thigh.position.y=-0.3;
-  lg.add(thigh);
+        const knee = sph(0.16, 8, matGray);
+        knee.position.y = -0.58;
+        lg.add(knee);
 
-  const knee = sph(0.16,8,matGray);
-  knee.position.y=-0.58;
-  lg.add(knee);
+        const shin = cyl(0.13, 0.11, 0.45, 8, matOrange);
+        shin.position.y = -0.82;
+        lg.add(shin);
 
-  const shin = cyl(0.13,0.11,0.45,8,matOrange);
-  shin.position.y=-0.82;
-  lg.add(shin);
+        const ankle = sph(0.12, 8, matGray);
+        ankle.position.y = -1.08;
+        lg.add(ankle);
 
-  const ankle = sph(0.12,8,matGray);
-  ankle.position.y=-1.08;
-  lg.add(ankle);
+        const foot = box(0.28, 0.14, 0.4, matGray);
+        foot.position.set(0, -1.22, 0.08);
+        lg.add(foot);
 
-  const foot = box(0.28,0.14,0.4,matGray);
-  foot.position.set(0,-1.22,0.08);
-  lg.add(foot);
+        // Toe claws
+        [-0.08, 0, 0.08].forEach((x) => {
+          const claw = box(0.06, 0.08, 0.14, matDark);
+          claw.position.set(x, -1.22, 0.28);
+          lg.add(claw);
+        });
 
-  // Toe claws
-  [-0.08,0,0.08].forEach(x=>{
-    const claw=box(0.06,0.08,0.14,matDark);
-    claw.position.set(x,-1.22,0.28);
-    lg.add(claw);
-  });
+        return lg;
+      }
 
-  return lg;
-}
+      const legL = makeLeg(-1);
+      const legR = makeLeg(1);
+      robot.add(legL);
+      robot.add(legR);
 
-const legL = makeLeg(-1);
-const legR = makeLeg(1);
-robot.add(legL);
-robot.add(legR);
+      // ── Animation state ───────────────────────────────────────────────────────────
+      let currentAnim = "idle";
+      let animSpeed = 1;
+      let wireOn = false;
+      let shadowOn = true;
 
-// ── Animation state ───────────────────────────────────────────────────────────
-let currentAnim = 'idle';
-let animSpeed = 1;
-let wireOn = false;
-let shadowOn = true;
+      const morphs = {
+        headTilt: 0,
+        eyeScale: 0.5,
+        armSpread: 0,
+        bodySquash: 0,
+        antennaDroop: 0,
+      };
 
-const morphs = { headTilt:0, eyeScale:0.5, armSpread:0, bodySquash:0, antennaDroop:0 };
+      function setAnim(name) {
+        currentAnim = name;
+        document
+          .querySelectorAll(".anim-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.textContent.toLowerCase() === name),
+          );
+      }
 
-function setAnim(name){
-  currentAnim = name;
-  document.querySelectorAll('.anim-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===name));
-}
+      function toggleWire() {
+        wireOn = !wireOn;
+        document.getElementById("wire-pill").classList.toggle("on", wireOn);
+        scene.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            ms.forEach((m) => (m.wireframe = wireOn));
+          }
+        });
+      }
 
-function toggleWire(){
-  wireOn=!wireOn;
-  document.getElementById('wire-pill').classList.toggle('on',wireOn);
-  scene.traverse(o=>{ if(o.isMesh && o.material){ const ms=Array.isArray(o.material)?o.material:[o.material]; ms.forEach(m=>m.wireframe=wireOn); }});
-}
+      function toggleShadow() {
+        shadowOn = !shadowOn;
+        document.getElementById("shad-pill").classList.toggle("on", shadowOn);
+        renderer.shadowMap.enabled = shadowOn;
+        scene.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = shadowOn;
+            o.receiveShadow = shadowOn;
+          }
+        });
+      }
 
-function toggleShadow(){
-  shadowOn=!shadowOn;
-  document.getElementById('shad-pill').classList.toggle('on',shadowOn);
-  renderer.shadowMap.enabled=shadowOn;
-  scene.traverse(o=>{ if(o.isMesh){ o.castShadow=shadowOn; o.receiveShadow=shadowOn; }});
-}
+      // ── Resize ────────────────────────────────────────────────────────────────────
+      function resize() {
+        const w = wrap.clientWidth,
+          h = wrap.clientHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      new ResizeObserver(resize).observe(wrap);
+      resize();
 
-// ── Resize ────────────────────────────────────────────────────────────────────
-function resize(){
-  const w=wrap.clientWidth,h=wrap.clientHeight;
-  renderer.setSize(w,h,false);
-  camera.aspect=w/h;
-  camera.updateProjectionMatrix();
-}
-new ResizeObserver(resize).observe(wrap);
-resize();
+      // ── Render loop ───────────────────────────────────────────────────────────────
+      let t = 0,
+        frames = 0,
+        lastT = performance.now();
 
-// ── Render loop ───────────────────────────────────────────────────────────────
-let t=0, frames=0, lastT=performance.now();
+      function animate() {
+        requestAnimationFrame(animate);
+        const now = performance.now();
+        const dt = Math.min((now - lastT) / 1000, 0.05) * animSpeed;
+        t += dt;
+        lastT = now;
 
-function animate(){
-  requestAnimationFrame(animate);
-  const now=performance.now();
-  const dt=Math.min((now-lastT)/1000,0.05)*animSpeed;
-  t+=dt;
-  lastT=now;
+        // FPS
+        frames++;
+        if (frames % 30 === 0)
+          document.getElementById("fps").textContent =
+            Math.round((1 / dt) * animSpeed) + " FPS";
 
-  // FPS
-  frames++;
-  if(frames%30===0) document.getElementById('fps').textContent=Math.round(1/dt*animSpeed)+' FPS';
+        // Apply morph targets
+        headGroup.rotation.z = morphs.headTilt * 0.4;
+        eyeL.scale.setScalar(morphs.eyeScale * 2);
+        eyeR.scale.setScalar(morphs.eyeScale * 2);
+        const spread = morphs.armSpread;
+        armL.rotation.z = spread * 0.8;
+        armR.rotation.z = -spread * 0.8;
+        const squash = morphs.bodySquash;
+        bodyGroup.scale.y = 1 - squash * 0.3;
+        bodyGroup.scale.x = 1 + squash * 0.15;
+        antennaBase.rotation.z = morphs.antennaDroop * 0.8;
 
-  // Apply morph targets
-  headGroup.rotation.z = morphs.headTilt * 0.4;
-  eyeL.scale.setScalar(morphs.eyeScale*2);
-  eyeR.scale.setScalar(morphs.eyeScale*2);
-  const spread = morphs.armSpread;
-  armL.rotation.z = spread * 0.8;
-  armR.rotation.z = -spread * 0.8;
-  const squash = morphs.bodySquash;
-  bodyGroup.scale.y = 1 - squash*0.3;
-  bodyGroup.scale.x = 1 + squash*0.15;
-  antennaBase.rotation.z = morphs.antennaDroop * 0.8;
+        // Animations
+        if (currentAnim === "idle") {
+          robot.position.y = Math.sin(t * 1.5) * 0.04;
+          headGroup.rotation.y = Math.sin(t * 0.7) * 0.15;
+          armL.rotation.z = Math.sin(t * 1.5) * 0.05 + 0.05 + spread * 0.8;
+          armR.rotation.z = -Math.sin(t * 1.5) * 0.05 - 0.05 - spread * 0.8;
+          legL.rotation.x = 0;
+          legR.rotation.x = 0;
+          antBall.material.emissiveIntensity = 0.5 + Math.sin(t * 3) * 0.3;
+          chestLight.material.emissiveIntensity = 0.4 + Math.sin(t * 2.1) * 0.4;
+        } else if (currentAnim === "walk") {
+          robot.position.y = Math.abs(Math.sin(t * 4)) * 0.08;
+          robot.position.z = Math.sin(t * 0.5) * 0.3;
+          headGroup.rotation.y = Math.sin(t * 4) * 0.08;
+          armL.rotation.x = Math.sin(t * 4) * 0.5;
+          armR.rotation.x = -Math.sin(t * 4) * 0.5;
+          legL.rotation.x = Math.sin(t * 4) * 0.6;
+          legR.rotation.x = -Math.sin(t * 4) * 0.6;
+        } else if (currentAnim === "dance") {
+          robot.position.y = Math.abs(Math.sin(t * 5)) * 0.12;
+          robot.rotation.y = Math.sin(t * 2) * 0.4;
+          headGroup.rotation.y = Math.sin(t * 4) * 0.35;
+          headGroup.rotation.z = Math.sin(t * 3) * 0.1;
+          armL.rotation.z = 0.3 + Math.sin(t * 4) * 0.7 + spread * 0.8;
+          armR.rotation.z =
+            -(0.3 + Math.sin(t * 4 + Math.PI) * 0.7) - spread * 0.8;
+          armL.rotation.x = Math.cos(t * 3) * 0.4;
+          armR.rotation.x = -Math.cos(t * 3) * 0.4;
+          legL.rotation.x = Math.sin(t * 5) * 0.5;
+          legR.rotation.x = -Math.sin(t * 5) * 0.5;
+          legL.rotation.z = Math.sin(t * 3) * 0.15;
+          legR.rotation.z = -Math.sin(t * 3) * 0.15;
+          antBall.material.emissiveIntensity = 0.8 + Math.sin(t * 8) * 0.5;
+          chestLight.material.emissiveIntensity = 0.8 + Math.sin(t * 6) * 0.5;
+        }
 
-  // Animations
-  if(currentAnim==='idle'){
-    robot.position.y = Math.sin(t*1.5)*0.04;
-    headGroup.rotation.y = Math.sin(t*0.7)*0.15;
-    armL.rotation.z = Math.sin(t*1.5)*0.05 + 0.05 + spread*0.8;
-    armR.rotation.z = -Math.sin(t*1.5)*0.05 - 0.05 - spread*0.8;
-    legL.rotation.x = 0;
-    legR.rotation.x = 0;
-    antBall.material.emissiveIntensity = 0.5+Math.sin(t*3)*0.3;
-    chestLight.material.emissiveIntensity = 0.4+Math.sin(t*2.1)*0.4;
-
-  } else if(currentAnim==='walk'){
-    robot.position.y = Math.abs(Math.sin(t*4))*0.08;
-    robot.position.z = Math.sin(t*0.5)*0.3;
-    headGroup.rotation.y = Math.sin(t*4)*0.08;
-    armL.rotation.x = Math.sin(t*4)*0.5;
-    armR.rotation.x = -Math.sin(t*4)*0.5;
-    legL.rotation.x = Math.sin(t*4)*0.6;
-    legR.rotation.x = -Math.sin(t*4)*0.6;
-
-  } else if(currentAnim==='dance'){
-    robot.position.y = Math.abs(Math.sin(t*5))*0.12;
-    robot.rotation.y = Math.sin(t*2)*0.4;
-    headGroup.rotation.y = Math.sin(t*4)*0.35;
-    headGroup.rotation.z = Math.sin(t*3)*0.1;
-    armL.rotation.z = 0.3 + Math.sin(t*4)*0.7 + spread*0.8;
-    armR.rotation.z = -(0.3 + Math.sin(t*4+Math.PI)*0.7) - spread*0.8;
-    armL.rotation.x = Math.cos(t*3)*0.4;
-    armR.rotation.x = -Math.cos(t*3)*0.4;
-    legL.rotation.x = Math.sin(t*5)*0.5;
-    legR.rotation.x = -Math.sin(t*5)*0.5;
-    legL.rotation.z = Math.sin(t*3)*0.15;
-    legR.rotation.z = -Math.sin(t*3)*0.15;
-    antBall.material.emissiveIntensity = 0.8+Math.sin(t*8)*0.5;
-    chestLight.material.emissiveIntensity = 0.8+Math.sin(t*6)*0.5;
-  }
-
-  controls.update();
-  renderer.render(scene, camera);
-}
-animate();
-</script>
-</body>
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    </script>
+  </body>
 </html>
